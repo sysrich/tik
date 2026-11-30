@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Copyright 2024 SUSE LLC
-# SPDX-FileCopyrightText: Copyright 2024 Richard Brown
+# SPDX-FileCopyrightText: Copyright 2026 SUSE LLC
+# SPDX-FileCopyrightText: Copyright 2026 Richard Brown
 
-# Based on the guide documented here: https://en.opensuse.org/index.php?title=Portal:Aeon/Encryption
-# verify_tpm checks which encryption mode the system is capable of, and stores it in ${tik_encrypt_mode} for use by post module
-# "tik_encrypt_mode = 0" - Default Mode
-# "tik_encrypt_mode = 1" - Fallback Mode
-# check_secureboot checks if secureboot is disabled for Fallback mode. Does not do anything if Default Mode.
-# encrypt_notification does nothing if Default Mode. For Fallback mode it provides a single notification containing the following information
-# - That Fallback Mode is enabled because [TPM 2.0 is missing | lacking features]
-# - That they will be prompted to enter a passphrase to encrypt their system later
-# - If Secureboot is disabled they will be encouraged to exit and enable it
-# - For more information go to rewrite https://aeondesktop.org/encrypt
+# Based on the guide documented here: https://github.com/AeonDesktop/Project/wiki/EncryptionSSE
+# check_secureboot checks if secureboot is enabled
+# check_fido2 checks for the presence of a FIDO2 key
+# offer_mode offers the user the three different supported encryption modes and stores it in ${tik_encrypt_mode} for use by the post module
+# "tik_encrypt_mode = 0" - Low/None Mode
+# "tik_encrypt_mode = 1" - Medium Mode
+# "tik_encrypt_mode = 2" - High Mode
+# - High will be pre-selected if check_fido2 found a FIDO2 key
+# - else Medium will be pre-selected
+# - A notice regarding Secure Boot will be included if check_secureboot found it disabled 
 
 verify_tpm() {
     # Verify that the system has a TPM 2.0
