@@ -33,7 +33,8 @@ check_fido2() {
 
 offer_mode() {
     local secureboot_warning="It is <b>Strongly Recommended</b> to enable SecureBoot\n\nWithout SecureBoot this system will be at increased risk of attacks which could compromise the security of your data\nPlease <b>Cancel Installation</b> and enable SecureBoot\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>"
-
+    tik_encrypt_mode=0
+    log "[offer_mode] Encrypt Mode 0 (Low/None) selected"
 }
 
 check_secureboot
