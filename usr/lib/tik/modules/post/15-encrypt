@@ -38,9 +38,9 @@ generate_recoveryKey() {
 }
 
 display_recoveryKey() {
-    local mode0msg="This ${TIK_OS_NAME} system is encrypted and will be automatically unlocked every boot\nIn the unlikely event of this failing, you will need to use the Recovery Key provided below to enter this system\n\nThe most likely reason for the automatic unlock failing include corruption/tampering of the EFI partition\n\nThis systems Recovery Key is:\n\n        <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\n\n"
-    local mode1msg="In addition to your Passphrase, a Recovery Key has been generated:\n\n        <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\nIt may be used to regain access to this system if the other Passphrase becomes lost or forgotten\n\n"
-    local mode2msg="In addition to your FIDO2 key, a Recovery Key has been genearted:\n\n        <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\nIt may be used to regain access to this system if your FIDO2 key becomes lost or broken\n\n"
+    local mode0msg="This ${TIK_OS_NAME} system is encrypted and will be automatically unlocked every boot\nIn the unlikely event of this failing, you will need to use the Recovery Key provided below to enter this system\n\nThe most likely reason for the automatic unlock failing include corruption/tampering of the EFI partition\n\nThis systems Recovery Key is:\n\n                <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\n\n"
+    local mode1msg="In addition to your Passphrase, a Recovery Key has been generated:\n\n                <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\nIt may be used to regain access to this system if the other Passphrase becomes lost or forgotten\n\n"
+    local mode2msg="In addition to your FIDO2 key, a Recovery Key has been genearted:\n\n                <b><big>${key}</big></b>\n\nPlease save this secret Recovery Key in a secure location\nIt may be used to regain access to this system if your FIDO2 key becomes lost or broken\n\n"
     local message
     [ "${tik_encrypt_mode}" == 0 ] && message=${mode0msg}
     [ "${tik_encrypt_mode}" == 1 ] && message=${mode1msg}
