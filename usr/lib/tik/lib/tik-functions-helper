@@ -132,7 +132,7 @@ tik_crypt_open() {
             cancel_label="Skip"
         fi
 
-        pw="$(tik_prompt_passphrase "Encrypted partition (${crypt_part}) detected" "${cancel_label}")"
+        pw="$(tik_prompt_passphrase "Encrypted partition (${crypt_part}) detected\nEnter Passphrase or Recovery Key" "${cancel_label}")"
         prompt_retval=$?
 
         if [ "${prompt_retval}" -ne 0 ]; then
