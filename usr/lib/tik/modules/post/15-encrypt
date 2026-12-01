@@ -33,7 +33,7 @@ generate_recoveryKey() {
     done
     log "[generate_recoveryKey] adding recovery key to roots sdbootutil user keyring"
     logging=false
-    pkexec keyctl add user sdbootutil ${key} @u
+    pkexec keyctl add user sdbootutil-key ${key} @u
     logging=true
 }
 
