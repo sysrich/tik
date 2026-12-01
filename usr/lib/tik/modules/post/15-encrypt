@@ -83,10 +83,9 @@ configure_encryption() {
 
     if [ "${tik_encrypt_mode}" == 0 ]; then
         tik_progress_step "Setting encryption keyfile (Low/None Mode)" 60
-        mode0_keyfile=$(prun mktemp /boot/efi/tik.XXXXXXXXXX)
-        log "[configure_encryption] Copying keyfile ${tik_keyfile} to ${mode0_keyfile}"
-        prun /usr/bin/cp "${tik_keyfile}" "${mode0_keyfile}"
-        prun /usr/bin/mv "${mode0_keyfile}" "${TIK_ROOT_MNT}""${mode0_keyfile}"
+        mode0_keyfile=$(prun mktemp -u /boot/efi/tik.XXXXXXXXXX)
+        log "[configure_encryption] Creating Mode 0 keyfile ${TIK_ROOT_MNT}${mode0_keyfile}"
+        /usr/bin/base64 -w 0 /dev/urandom | head -c 1k | prun tee "${TIK_ROOT_MNT}${tik_keyfile}" >/dev/null
         prun /usr/bin/chmod 400 "${TIK_ROOT_MNT}""${mode0_keyfile}"
         prun /usr/sbin/cryptsetup luksAddKey --key-file="${tik_keyfile}" --batch-mode "${TIK_CRYPT_PART}" "${TIK_ROOT_MNT}""${mode0_keyfile}"
         # Standard crypttab is invalid for keyfile auth, replace it
