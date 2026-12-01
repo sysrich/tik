@@ -84,7 +84,7 @@ configure_encryption() {
         tik_progress_step "Setting encryption keyfile (Low/None Mode)" 60
         mode0_keyfile=$(prun mktemp -u /boot/efi/tik.XXXXXXXXXX)
         log "[configure_encryption] Creating Mode 0 keyfile ${TIK_ROOT_MNT}${mode0_keyfile}"
-        /usr/bin/base64 -w 0 /dev/urandom | head -c 1k | prun tee "${TIK_ROOT_MNT}${tik_keyfile}" >/dev/null
+        /usr/bin/base64 -w 0 /dev/urandom | head -c 1k | prun tee "${TIK_ROOT_MNT}${mode0_keyfile}" >/dev/null
         prun /usr/bin/chmod 400 "${TIK_ROOT_MNT}""${mode0_keyfile}"
         prun /usr/sbin/cryptsetup luksAddKey --key-file="${tik_keyfile}" --batch-mode "${TIK_CRYPT_PART}" "${TIK_ROOT_MNT}""${mode0_keyfile}"
         # Generate crypttab
