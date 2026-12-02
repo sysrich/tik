@@ -111,7 +111,7 @@ configure_mode2() {
     while [ "${fido2_found}" != 1 ]; do
         (/usr/bin/systemd-cryptenroll --no-pager --fido2-device=list | grep -q 'hidraw') && fido2_found=1
         sleep 5
-    done | d --progress --title="Waiting for FIDO2 key" --text=="Please insert your FIDO2 security token" --pulsate --auto-close --width=400
+    done | d --progress --title="Waiting for FIDO2 key" --text="Please insert your FIDO2 security token" --pulsate --auto-close --width=400
     if [ "${fido2_found}" == 0 ]; then
         d --info --text="DEBUG: Mode 2 | No FIDO"
         log "[configure_mode2] No FIDO2 key supplied, probe cancelled, falling back to Mode1"
