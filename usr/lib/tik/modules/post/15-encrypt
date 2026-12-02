@@ -108,7 +108,7 @@ configure_mode2() {
     log "[configure_mode2] Enrolling FIDO2 device for ${TIK_CRYPT_PART}"
     # Reset fido2_found just incase user unplugged the FIDO2 stick from pre-module
     fido2_found=0
-    while [ "${fido2_found}" != 0 ]; do
+    while [ "${fido2_found}" != 1 ]; do
         (/usr/bin/systemd-cryptenroll --no-pager --fido2-device=list | grep -q 'hidraw') && fido2_found=1
         sleep 5
     done | d --progress --title="Waiting for FIDO2 key" --text=="Please insert your FIDO2 security token" --pulsate --auto-close --width=400
