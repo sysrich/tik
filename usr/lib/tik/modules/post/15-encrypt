@@ -106,8 +106,6 @@ configure_mode1() {
 configure_mode2() {
     tik_progress_step "Enrolling FIDO2 device (High Mode)" 60
     log "[configure_mode2] Enrolling FIDO2 device for ${TIK_CRYPT_PART}"
-    # Reset fido2_found just incase user unplugged the FIDO2 stick from pre-module
-    fido2_found=0
     while [ "${fido2_found}" != 1 ]; do
         (/usr/bin/systemd-cryptenroll --no-pager --fido2-device=list | grep -q 'hidraw') && fido2_found=1
         sleep 5
