@@ -34,11 +34,11 @@ check_fido2() {
 
 offer_mode() {
     log "[offer_mode] Offering encryption modes"
-    mode_select=$(d_opt --width=600 --question --title="Select Encryption Mode" --text="${TIK_OS_NAME} utilises Full Disk Encryption (FDE), which can protect your data if your device is lost or stolen.\nYou can select one of three modes:\n\n • <b>Low\None:</b> Automatically unlocks using an insecurely stored keyfile. <i>Insecure</i>\n • <b>Medium:</b> Requires a passphase each time the computer starts. <i>Secure</i>\n • <b>High:</b> Requires a trusted FIDO2 hardware key when the computer starts. <i>Secure</i>\n\n${fido2_recommend}Please select which mode to continue\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" --switch --extra-button="Low/None" --extra-button="Medium" --extra-button="High")
+    mode_select=$(d_opt --width=600 --question --title="Select Encryption Mode" --text="${TIK_OS_NAME} utilises Full Disk Encryption (FDE)\nThis can protect your data if your device is lost or stolen.\nYou can select one of three modes:\n\n • <b>Low\None:</b> Automatically unlocks using an insecurely stored keyfile. <i>Insecure</i>\n • <b>Medium:</b> Requires a passphase on boot. <i>Secure</i>\n • <b>High:</b> Requires a trusted FIDO2 hardware key on boot. <i>Secure</i>\n\n${fido2_recommend}Please select which mode to continue\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" --switch --extra-button="Low/None" --extra-button="Medium" --extra-button="High")
     case ${mode_select} in
-        "Low/None") tik_encrypt_mode=0 ;;
-        "Medium") tik_encrypt_mode=1 ;;
-        "High") tik_encrypt_mode=2 ;;
+        Low/None) tik_encrypt_mode=0 ;;
+        Medium) tik_encrypt_mode=1 ;;
+        High) tik_encrypt_mode=2 ;;
         *) error "[offer_mode] invalid mode selected" ;;
      esac
 }
