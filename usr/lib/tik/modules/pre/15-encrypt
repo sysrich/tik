@@ -34,7 +34,7 @@ check_fido2() {
 
 offer_mode() {
     log "[offer_mode] Offering encryption modes"
-    mode_select=$(d_opt  --width=600 --question --title="Select Encryption Mode" --text="Aeon utilises Full Disk Encryption (FDE)\nThis can protect your data if your device is lost or stolen.\nYou can select one of three modes:\n\n • <b>Low/None [<i>Insecure</i>]:</b> Automatically unlocks using an insecurely stored keyfile\n • <b>Medium [<i>Secure</i>]:</b> Requires a passphase on boot\n • <b>High [<i>Secure</i>]:</b> Requires a trusted FIDO2 hardware key on boot\n\n${fido2_recommend}Please select which mode to continue\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" --switch --extra-button="Low/None" --extra-button="Medium" --extra-button="High")
+    mode_select=$(d_opt  --width=600 --question --title="Select Encryption Mode" --text="Aeon utilises Full Disk Encryption (FDE)\nThis can protect your data if your device is lost or stolen\nYou can select one of three modes:\n\n • <b>Low/None [<i>Insecure</i>]:</b> Automatically unlocks using an insecurely stored keyfile\n • <b>Medium [<i>Secure</i>]:</b> Requires a passphase on boot\n • <b>High [<i>Secure</i>]:</b> Requires a trusted FIDO2 hardware key on boot\n\n${fido2_recommend}Please select which mode to continue\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" --switch --extra-button="Low/None" --extra-button="Medium" --extra-button="High")
     case ${mode_select} in
         Low/None)
             tik_encrypt_mode=0
