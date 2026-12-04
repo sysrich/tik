@@ -1,77 +1,59 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Copyright 2024 SUSE LLC
-# SPDX-FileCopyrightText: Copyright 2024 Richard Brown
+# SPDX-FileCopyrightText: Copyright 2026 SUSE LLC
+# SPDX-FileCopyrightText: Copyright 2026 Richard Brown
 
-# Based on the guide documented here: https://en.opensuse.org/index.php?title=Portal:Aeon/Encryption
-# verify_tpm checks which encryption mode the system is capable of, and stores it in ${tik_encrypt_mode} for use by post module
-# "tik_encrypt_mode = 0" - Default Mode
-# "tik_encrypt_mode = 1" - Fallback Mode
-# check_secureboot checks if secureboot is disabled for Fallback mode. Does not do anything if Default Mode.
-# encrypt_notification does nothing if Default Mode. For Fallback mode it provides a single notification containing the following information
-# - That Fallback Mode is enabled because [TPM 2.0 is missing | lacking features]
-# - That they will be prompted to enter a passphrase to encrypt their system later
-# - If Secureboot is disabled they will be encouraged to exit and enable it
-# - For more information go to rewrite https://aeondesktop.org/encrypt
-
-verify_tpm() {
-    # Verify that the system has a TPM 2.0
-    if [ -c /dev/tpmrm0 ]; then
-        # TPM 2.0 found
-        tpm_found=1
-        log "[verify_tpm] TPM 2.0 found, checking for PolicyAuthorizeNV"
-        # Check for command 0x192 PolicyAuthorizeNV
-        if prun tpm2_getcap commands | grep -q 'commandIndex: 0x192'; then
-            # PolicyAuthorizeNV found, set encryption mode to default
-            tik_encrypt_mode=0
-            log "[verify_tpm] PolicyAuthorizeNV support found, Default Mode set"
-        else
-            # PolicyAuthorizeNV not found, set encryption mode to fallback
-            tik_encrypt_mode=1
-            log "[verify_tpm] PolicyAuthorizeNV support not found, Fallback Mode set"
-        fi
-    else
-        # TPM 2.0 not found, set encryption mode to fallback
-        tpm_found=0
-        tik_encrypt_mode=1
-        log "[verify_tpm] TPM 2.0 not found, Fallback Mode set"
-    fi
-}
+# Based on the guide documented here: https://github.com/AeonDesktop/Project/wiki/EncryptionSSE
+# check_secureboot checks if secureboot is enabled
+# check_fido2 checks for the presence of a FIDO2 key
+# offer_mode offers the user the three different supported encryption modes and stores it in ${tik_encrypt_mode} for use by the post module
+# "tik_encrypt_mode = 0" - Low/None Mode
+# "tik_encrypt_mode = 1" - Medium Mode
+# "tik_encrypt_mode = 2" - High Mode
+# - High will be recommended if check_fido2 found a FIDO2 key
+# - A notice regarding Secure Boot will be included if check_secureboot found it disabled 
 
 check_secureboot() {
-    # We only care about Secureboot when using Fallback mode
-    if [ "${tik_encrypt_mode}" == 1 ]; then
-        if ! mokutil --sb-state | grep -q 'enabled'; then
-            secureboot_disabled=1
-            log "[check_secureboot] secureboot disabled, will warn user"
-        else
-            log "[check_secureboot] secureboot enabled"
-        fi
+    if ! mokutil --sb-state | grep -q 'enabled'; then
+        secureboot_disabled=1
+        log "[check_secureboot] secureboot disabled, will warn user"
+        d_opt --width=600 --question --icon=security-low-symbolic --title="Secure Boot Disabled" --ok-label="Cancel Installation" --cancel-label="I Understand, Proceed Anyway" --text="It is <b>Strongly Recommended</b> to enable SecureBoot\n\nWithout SecureBoot this system will be at increased risk of attacks which could compromise the security of your data\nPlease <b>Cancel Installation</b> and enable SecureBoot\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" && exit 1
+        log "[encrypt_notification] secureboot warning ignored, installation continuing"
+    else
+        log "[check_secureboot] secureboot enabled"
     fi
 }
 
-encrypt_notification() {
-    local preamble="This system does not meet the Recommended Hardware requirements for ${TIK_OS_NAME}"
-    local postamble="Disk Encryption will use <b>Fallback Mode</b>\nYou will be prompted to create a Passphrase later in the installation\nThis Passphrase will be required to unlock ${TIK_OS_NAME} on every boot\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>"
-    local secureboot_warning="It is <b>Strongly Recommended</b> to enable SecureBoot\n\nWithout SecureBoot this system will be at increased risk of attacks which could compromise the security of your data\nPlease <b>Cancel Installation</b> and enable SecureBoot\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>"
-    local reason
-    # We're only going to show a notification when using Fallback mode
-    if [ "${tik_encrypt_mode}" == 1 ]; then
-        [ "${tpm_found}" == 0 ] && reason="No TPM 2.0 chipset found"
-        [ "${tpm_found}" == 1 ] && reason="TPM 2.0 chipset found, but older than v1.38"
-        # Secureboot being disabled makes the notification a Yes/No with the preference being to exit
-        if [ "${secureboot_disabled}" == 1 ]; then
-            log "[encrypt_notification] secureboot warning shown"
-            d_opt --width=600 --question --icon=security-low-symbolic --title="Warning" --ok-label="Cancel Installation" --cancel-label="I Understand, Proceed Anyway" --text="${preamble}\n\nReason: <b>SecureBoot Disabled</b> and ${reason}\n\n${secureboot_warning}" && exit 1
-            log "[encrypt_notification] secureboot warning ignored, installation continuing"
-            d --width=600 --warning --icon=security-low-symbolic --text="${postamble}"
-        # Secureboot is enabled, so show a warning
-        else
-            d --width=600 --warning --icon=security-medium-symbolic --text="${preamble}\n\nReason: ${reason}\n\n${postamble}"
-        fi
-        log "[encrypt_notification] user notified that Fallback mode will be used"
+check_fido2() {
+    if systemd-cryptenroll --no-pager --fido2-device=list | grep -q 'hidraw'; then
+        fido2_recommend="Your system has a FIDO2 Key present. <b>High Mode is Recommended</b>\n\n"
+        log "[check_fido2] FIDO2 key found, will recommend High mode"
+    else
+        log "[check_fido2] FIDO2 key not found"
     fi
 }
 
-verify_tpm
+offer_mode() {
+    log "[offer_mode] Offering encryption modes"
+    d_opt --width=600 --question --icon=security-high-symbolic --title="Select Encryption Mode" --text="Aeon utilises Full Disk Encryption (FDE)\nThis can protect your data if your device is lost or stolen\nYou can select one of three modes:\n\n • <b>Low/None [<i>Insecure</i>]:</b> Automatically unlocks using an insecurely stored keyfile\n • <b>Medium [<i>Secure</i>]:</b> Requires a passphase on boot\n • <b>High [<i>Secure</i>]:</b> Requires a trusted FIDO2 hardware key on boot\n\n${fido2_recommend}Please select which mode to continue\n\nFor more information please visit <tt>https://aeondesktop.org/encrypt</tt>" --switch --extra-button="Low/None" --extra-button="Medium" --extra-button="High"
+    case ${result} in
+        Low/None)
+            tik_encrypt_mode=0
+            log "[offer_mode] Mode 0 selected"
+        ;;
+        Medium)
+            tik_encrypt_mode=1
+            log "[offer_mode] Mode 1 selected"
+        ;;
+        High)
+            tik_encrypt_mode=2
+            log "[offer_mode] Mode 2 selected"
+        ;;
+        *)
+            error "[offer_mode] Mode selection cancelled"
+        ;;
+    esac
+}
+
 check_secureboot
-encrypt_notification
+check_fido2
+offer_mode

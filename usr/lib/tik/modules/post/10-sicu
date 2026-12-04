@@ -6,12 +6,14 @@
 # Module that cleans up various things from a SelfInstall deployed system that otherwise can't be filtered out using repart.d config
 
 sicu() {
+    tik_progress_step "Mounting installation" 0
     tik_target_mount "" "required"
     tik_write_fstab
 
-    tik_progress_step "Cleaning up installer user" 0
+    tik_progress_step "Cleaning up installer user" 33
     log "[sicu] Deleting tik user"
     prun /usr/bin/chroot "${TIK_ROOT_MNT}" userdel -r tik
+    tik_progress_step "Removing installer config" 66
     prun-opt /usr/bin/test -e "${TIK_ROOT_MNT}/var/lib/gdm/block-initial-setup"
     if [ "$retval" = "0" ]; then
         log "[sicu] Enabling initial-setup"
@@ -22,4 +24,4 @@ sicu() {
 }
 
 sicu
-tik_progress_step "Installer user cleaned up" 100
+tik_progress_step "Installation cleaned up" 100
