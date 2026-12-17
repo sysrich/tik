@@ -103,6 +103,31 @@ configure_mode1() {
     done
 }
 
+# Without a terminal, systemd-cryptenroll requests the FIDO2 PIN via systemd's password agent interface
+# Show these requests in a dialog. A wrong PIN causes a new request
+fido2_pin_agent() {
+    local ask pid socket answered
+    while sleep 0.5; do
+        for ask in /run/systemd/ask-password/ask.*; do
+            pid=$(sed -n 's/^PID=//p' "${ask}" 2>/dev/null)
+            socket=$(sed -n 's/^Socket=//p' "${ask}" 2>/dev/null)
+            [ -n "${socket}" ] && [ "${socket}" != "${answered}" ] || continue
+            # The kernel cuts process names to 15 characters
+            [ "$(cat "/proc/${pid}/comm" 2>/dev/null)" = "systemd-crypten" ] || continue
+            log "[fido2_pin_agent] FIDO2 key requires a PIN, prompting user"
+            logging=false
+            if d_opt --entry --hide-text --width=400 --title="FIDO2 key PIN" --text="$(sed -n 's/^Message=//p' "${ask}")\n\nThen touch the key when it blinks"; then
+                prun-opt /usr/lib/systemd/systemd-reply-password 1 "${socket}" <<<"${result}"
+            else
+                prun-opt /usr/lib/systemd/systemd-reply-password 0 "${socket}"
+            fi
+            result=""
+            logging=true
+            answered="${socket}"
+        done
+    done
+}
+
 configure_mode2() {
     tik_progress_step "Enrolling FIDO2 device (High Mode)" 60
     log "[configure_mode2] Enrolling FIDO2 device for ${TIK_CRYPT_PART}"
@@ -111,10 +136,18 @@ configure_mode2() {
         sleep 5
     done | d --progress --title="Waiting for FIDO2 key" --text="Please insert your FIDO2 security token" --pulsate --auto-close --no-cancel --width=400
     log "[configure_mode2] FIDO2 key found, enrolling"
+    local agent_pid enroll_stdin=/dev/stdin
+    if $gui; then
+        enroll_stdin=/dev/null
+        fido2_pin_agent &
+        agent_pid=$!
+    fi
     while [ "${fido2_enrolled}" != 1 ]; do
-        prun-opt /usr/bin/systemd-cryptenroll --no-pager --unlock-key-file="${tik_keyfile}" --fido2-with-client-pin=0 --fido2-with-user-verification=1 --fido2-device=auto "${TIK_CRYPT_PART}" > >(d --progress --title="Enrolling FIDO2 key" --text="This may require confirmation of user presence on the security token\n\nPress the hardware button if prompted\nIt may need to be pressed more than once\n" --pulsate --auto-close --no-cancel --width=400)
-        (prun-opt /usr/bin/systemd-cryptenroll --no-pager "${TIK_CRYPT_PART}" | grep -q 'fido2') && fido2_enrolled=1        
+        prun-opt /usr/bin/systemd-cryptenroll --no-pager --unlock-key-file="${tik_keyfile}" --fido2-with-client-pin=0 --fido2-with-user-verification=1 --fido2-device=auto "${TIK_CRYPT_PART}" < "${enroll_stdin}" > >(d --progress --title="Enrolling FIDO2 key" --text="This may require confirmation of user presence on the security token\n\nPress the hardware button if prompted\nIt may need to be pressed more than once\n" --pulsate --auto-close --no-cancel --width=400)
+        (prun-opt /usr/bin/systemd-cryptenroll --no-pager "${TIK_CRYPT_PART}" | grep -q 'fido2') && fido2_enrolled=1
+        [ "${fido2_enrolled}" == 1 ] || d --warning --no-wrap --title="FIDO2 key was not enrolled" --text="Please remove the key, insert it again, then press OK to retry"
     done
+    [ -z "${agent_pid}" ] || kill "${agent_pid}"
     # Generate real crypttab
     prun /usr/bin/rm "${TIK_ROOT_MNT}/etc/crypttab"
     echo "${cryptName} UUID=${cryptUUID} none x-initrd.attach,fido2-device=auto" | prun tee "${TIK_ROOT_MNT}/etc/crypttab"
